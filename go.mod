@@ -1,3 +1,3 @@
 module github.com/hsm-gustavo/termo-clone
 
-go 1.27.4
+go 1.26
