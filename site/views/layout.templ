@@ -1,0 +1,17 @@
+package views
+
+import "github.com/hsm-gustavo/termo-clone/site/views/components"
+
+templ page(title string) {
+	<!DOCTYPE html>
+	<html lang="en">
+	<head>
+		@components.Head(title)
+	</head>
+	<body>
+		<main>
+			{children...}
+		</main>
+	</body>
+	</html>
+}
