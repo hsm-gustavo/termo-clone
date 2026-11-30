@@ -1,9 +1,86 @@
 package views
 
-templ Index() {
-	@page("Termo") {
-		<section>
-			termo
-		</section>
+import "fmt"
+
+templ Index(board Board) {
+	@page("Létrica — Palavra do dia") {
+		<div class="shell">
+			<header class="masthead">
+				<span class="wordmark">Létrica<span>.</span></span>
+				<time datetime={ board.Day }>{ board.Date }</time>
+			</header>
+			<div class="workspace">
+				<section class="intro" aria-labelledby="title">
+					<h1 id="title">Palavra{ " " }<span class="title-line">do <em>dia</em></span></h1>
+					<p>Descubra a palavra de cinco letras em até cinco palpites.</p>
+					<details class="rules" open>
+						<summary>Como jogar</summary>
+						<ul>
+							<li><span class="legend exact" aria-hidden="true"></span> Letra no lugar certo</li>
+							<li><span class="legend present" aria-hidden="true"></span> Letra em outro lugar</li>
+							<li><span class="legend absent" aria-hidden="true"></span> Letra fora da palavra</li>
+						</ul>
+						<p>Você pode digitar sem acentos.</p>
+					</details>
+				</section>
+				@Game(board)
+			</div>
+		</div>
 	}
+}
+
+templ Game(board Board) {
+	<section id="game" class="game" aria-label="Desafio de hoje">
+		<div class="game-top">
+			<h2>Tabuleiro</h2>
+			<span>{ fmt.Sprintf("%d / %d palpites", board.Used, len(board.Rows)) }</span>
+		</div>
+		<div class="board" role="group" aria-label="Palpites">
+			for i, row := range board.Rows {
+				<div class={ "board-row", templ.KV("active", i == board.Used && !board.Done) } role="group" aria-label={ fmt.Sprintf("Palpite %d", i+1) }>
+					for _, tile := range row {
+						if tile.Letter == "" {
+							<span class="tile" aria-hidden="true"></span>
+						} else {
+							<span class={ "tile", tile.Mark.Class() } aria-label={ tile.Letter + ", " + tile.Mark.Description() }>{ tile.Letter }</span>
+						}
+					}
+				</div>
+			}
+		</div>
+		<p id="game-status" class={ "status", templ.KV("success", board.Won) } role="status" aria-live="polite">{ board.Message }</p>
+		if !board.Done {
+			<form method="post" action="/guess" hx-post="/guess" hx-target="#game" hx-swap="outerHTML" hx-disabled-elt="find fieldset" aria-describedby="game-status">
+				<input type="hidden" name="date" value={ board.Day }/>
+				<fieldset class="controls" aria-label="Digite seu palpite">
+					<div class="entry">
+						<label for="guess" class="sr-only">Palpite de cinco letras</label>
+						<input id="guess" name="guess" type="text" maxlength="5" minlength="5" required placeholder="Seu palpite" autocomplete="off" spellcheck="false" enterkeyhint="go"/>
+						<button type="submit" class="submit">Testar</button>
+					</div>
+					<div class="keyboard" aria-label="Teclado virtual" hidden>
+						for _, row := range []string{"QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"} {
+							<div class="key-row">
+								for _, key := range row {
+									<button type="button" class={ "key", board.Keys[key].Class() } data-key={ string(key) } aria-label={ keyLabel(key, board.Keys[key]) }>{ string(key) }</button>
+								}
+								if row == "ZXCVBNM" {
+									<button type="button" class="key erase" data-key="erase">Apagar</button>
+								}
+							</div>
+						}
+					</div>
+				</fieldset>
+			</form>
+		} else {
+			<p class="next">Um novo desafio começa à meia-noite UTC.</p>
+		}
+	</section>
+}
+
+func keyLabel(key rune, mark Mark) string {
+	if mark == Empty {
+		return string(key)
+	}
+	return string(key) + ", " + mark.Description()
 }

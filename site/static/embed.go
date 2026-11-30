@@ -5,7 +5,7 @@ import (
 	"net/http"
 )
 
-//go:embed js
+//go:embed js css
 var StaticFiles embed.FS
 
 func Handler() http.Handler {
